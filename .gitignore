@@ -11,6 +11,7 @@ __pycache__/
 *.so
 *.dylib
 *.egg-info/
+*.tsbuildinfo
 dist/
 *.o
 *.a
@@ -64,6 +65,8 @@ npm-debug.log*
 mlflow.db
 mlruns/
 docs/figures/
+test-results/
+playwright-report/
 
 # OS
 Thumbs.db
@@ -75,11 +78,13 @@ Desktop.ini
 
 # macOS system files
 **/.DS_Store
+._*
 .AppleDouble
 .LSOverride
 
 # Archive directories (keep structure, ignore archived content)
 docs/archive/*.md
+!docs/archive/DEMO_READINESS_2026-12-27.md
 .github/workflows/archive/*.yml
 
 # Temporary editor files
