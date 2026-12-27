@@ -24,6 +24,14 @@ class Pose6D(BaseModel):
     """6-DOF pose compressed to int16 (millimeter/millidegree resolution)."""
 
     # Stored as int16 (±32.767m, ±32.767°) — adequate for typical AUV missions
+    #
+    # WIRE CAVEAT — range clamping: x_mm/y_mm/z_mm are int16, so the valid
+    # range is only ±32,767 mm (±32.767 m). An absolute abyssal depth such as
+    # -3,025 m EXCEEDS this range and will be clamped/overflow (see
+    # Pose6D.from_float, which np.clip()s to [-32767, 32767]). Callers
+    # operating at abyssal depths must encode z_mm (and x_mm/y_mm) as a
+    # LOCAL RELATIVE OFFSET from a mission/vehicle origin, not as an
+    # absolute depth, or precision/validity will be silently lost.
     x_mm: int = Field(ge=-32767, le=32767, description="X position (mm)")
     y_mm: int = Field(ge=-32767, le=32767, description="Y position (mm)")
     z_mm: int = Field(ge=-32767, le=32767, description="Z/depth position (mm)")
@@ -66,13 +74,19 @@ class Pose6D(BaseModel):
         )
 
     def to_bytes(self) -> bytes:
-        """Serialize to 12-byte wire format."""
+        """Serialize to 12-byte wire format.
+
+        WIRE CAVEAT -- lossy angle quantization: roll/pitch/yaw are packed by
+        dividing the millidegree value by 100 (and unpacked by multiplying
+        by 100), so the round-trip is lossy to a resolution of 0.1 degree.
+        This is NOT bit-exact lossless for angles.
+        """
         return struct.pack(
             ">hhhhhh",
             self.x_mm,
             self.y_mm,
             self.z_mm,
-            int(self.roll_mdeg / 100),   # Scale to int16 range
+            int(self.roll_mdeg / 100),   # Scale to int16 range (lossy, 0.1° resolution)
             int(self.pitch_mdeg / 100),
             int(self.yaw_mdeg / 100),
         )
@@ -144,7 +158,7 @@ class AUVStateVector(BaseModel):
         return self.BASELINE_ROS_BYTES / self.WIRE_SIZE_BYTES
 
     def to_bytes(self) -> bytes:
-        """Serialize to 42-byte wire format for acoustic transmission."""
+        """Serialize to 47-byte wire format for acoustic transmission."""
         buf = bytearray()
 
         # Header: auv_id (1B) + timestamp (8B) + sequence (4B)
