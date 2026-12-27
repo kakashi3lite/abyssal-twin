@@ -1,6 +1,6 @@
 // Integration tests for the Hono REST API.
 // Tests the complete request/response cycle including D1 queries.
-// Uses SELF from @cloudflare/vitest-pool-workers for full worker-level testing.
+// Uses SELF from @cloudflare/vitest-plugin for full worker-level testing.
 
 import { describe, it, expect, beforeAll } from "vitest";
 import { env, SELF } from "cloudflare:test";

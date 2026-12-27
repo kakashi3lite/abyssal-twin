@@ -6,7 +6,7 @@
  */
 
 import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
-import { Map as MapboxMap, Marker, NavigationControl, Popup } from 'react-map-gl';
+import { Map as MapboxMap, Marker, NavigationControl, Popup } from 'react-map-gl/mapbox';
 import { Map as MapLibreMap } from 'react-map-gl/maplibre';
 import type { MapRef } from 'react-map-gl/maplibre';
 import type { Vehicle } from '../types';
