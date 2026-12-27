@@ -6,6 +6,7 @@
 
 [![Build](https://img.shields.io/badge/build-passing-success?style=for-the-badge&logo=github-actions&logoColor=white)](https://github.com/kakashi3lite/abyssal-twin/actions)[![Production](https://img.shields.io/badge/Production-Live%20Worker-00e5ff?style=for-the-badge&logo=cloudflare&logoColor=white)](https://abyssal-twin.swanandtanavade100.workers.dev/)[![Live Demo](https://img.shields.io/badge/Live%20Demo-▶-blue?style=for-the-badge&logo=github&logoColor=white)](https://kakashi3lite.github.io/abyssal-twin/)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue?style=for-the-badge&logo=apache&logoColor=white)](./LICENSE)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25700683.svg)](https://doi.org/10.5281/zenodo.25700683)
 
 <img src="https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&style=flat-square" alt="TypeScript">
 <img src="https://img.shields.io/badge/Rust-1.85-DEA584?logo=rust&style=flat-square" alt="Rust">

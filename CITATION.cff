@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 type: software
 title: "Abyssal Twin: Federated Digital Twin Infrastructure for AUV Fleets"
-version: "0.1.1"
+version: "0.1.2"
 authors:
   - given-names: "Swanand"
     family-names: "Tanavade"
@@ -11,6 +11,11 @@ authors:
 date-released: 2026-03-06
 url: "https://github.com/kakashi3lite/abyssal-twin"
 repository-code: "https://github.com/kakashi3lite/abyssal-twin"
+doi: "10.5281/zenodo.25700683"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25700682"
+    description: "Concept DOI (always resolves to the latest release)"
 license: Apache-2.0
 keywords:
   - "autonomous underwater vehicles"
