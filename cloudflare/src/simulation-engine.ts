@@ -132,8 +132,11 @@ export class SimulationEngine {
       const pressureBar = Math.round(depthM / 10 * 10) / 10;
 
       // ── Heading ─────────────────────────────────────────────────────────
+      // yaw is a math angle (atan2(vy, vx): 0 = east, counter-clockwise);
+      // the wire `heading` is a compass bearing (0 = north, clockwise).
       s.yaw = Math.atan2(s.vy, s.vx);
-      const heading = Math.round(((s.yaw * 180 / Math.PI) + 360) % 360 * 10) / 10;
+      const yawDeg = (s.yaw * 180) / Math.PI;
+      const heading = Math.round((((90 - yawDeg) % 360 + 360) % 360) * 10) / 10;
 
       // ── Battery ─────────────────────────────────────────────────────────
       s.batteryPct = Math.max(0, s.batteryPct - BATTERY_DRAIN_PER_TICK);

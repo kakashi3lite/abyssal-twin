@@ -13,6 +13,7 @@ import Chart from 'chart.js/auto';
 import 'chartjs-adapter-date-fns';
 import type { FleetStatus, Vehicle, StateVector, ResearchMetrics, SystemEvent, DashboardState } from './types';
 import { DemoDataEngine, DemoWebSocket, shouldUseDemoMode } from './demo-data';
+import { yawToCompassDegrees } from './lib/fleetAdapter';
 
 // Legacy (unbundled) demo entry — the live dashboard is React via main.tsx.
 // Kept same-origin defaults so this file can never point at a dead host.
@@ -526,7 +527,7 @@ class DashboardManager {
 
     const headingDisplay = state?.heading !== undefined
       ? state.heading.toFixed(1)
-      : (state?.yaw !== undefined ? (((state.yaw * 180 / Math.PI) + 360) % 360).toFixed(1) : '--');
+      : (state?.yaw !== undefined ? yawToCompassDegrees(state.yaw).toFixed(1) : '--');
 
     const batDisplay = state?.batteryPct !== undefined
       ? state.batteryPct.toFixed(1)

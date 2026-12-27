@@ -13,6 +13,7 @@
 import { useState, useEffect, useRef } from "react";
 import type { FleetStatus, Vehicle, StateVector } from "../types";
 import { apiUrl } from "../lib/config";
+import { yawToCompassDegrees } from "../lib/fleetAdapter";
 import { DemoDataEngine } from "../demo-data";
 
 const SIMULATION_URL = () => apiUrl("/api/v1/simulate");
@@ -62,7 +63,7 @@ function parseFleetPayload(data: string): Vehicle[] | null {
         missionPhase: s.missionPhase ?? 0,
         anomalyDimension: s.anomalyDimension ?? 0,
         depthM: Math.abs(s.z ?? 0),
-        heading: ((s.yaw ?? 0) * 180) / Math.PI,
+        heading: yawToCompassDegrees(s.yaw ?? 0),
       };
       vehicles.push({
         id: auvId,

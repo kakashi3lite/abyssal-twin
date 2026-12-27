@@ -4,6 +4,7 @@
  */
 
 import type { FleetStatus, Vehicle, StateVector, ResearchMetrics, SystemEvent } from './types';
+import { yawToCompassDegrees } from './lib/fleetAdapter';
 
 export const DEMO_CONFIG = {
   VEHICLE_COUNT: 4,
@@ -138,7 +139,7 @@ export class DemoDataEngine {
       // Derived telemetry
       const depthM       = Math.abs(state.z);
       const pressureBar  = Math.round(depthM / 10 * 10) / 10;
-      const heading      = ((state.yaw * 180 / Math.PI) + 360) % 360;
+      const heading      = yawToCompassDegrees(state.yaw);
 
       // Battery drain: ~0.007 % per 2-second tick ≈ 8-hour mission life
       state.batteryPct = Math.max(0, state.batteryPct - 0.007);
@@ -271,9 +272,9 @@ export class DemoDataEngine {
 
     return {
       rq1: {
-        wireFormatBytes: 24,
+        wireFormatBytes: 47,
         baselineBytes: 1200,
-        compressionRatio: '12.4x',
+        compressionRatio: '25.5x',
         target: '>10x',
         status: 'PASS',
       },

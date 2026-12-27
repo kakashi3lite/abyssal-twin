@@ -12,7 +12,7 @@ import React from "react";
 import type { FleetAsset } from "./GlobalFleetMap";
 import type { WasmEngineState } from "../hooks/useWasmEngine";
 import { AnimatedCard } from "./ui/AnimatedCard";
-import { healthPct } from "../lib/fleetAdapter";
+import { healthPct, yawToCompassDegrees } from "../lib/fleetAdapter";
 
 interface TelemetryStripProps {
   asset: FleetAsset | null;
@@ -44,7 +44,7 @@ export const TelemetryStrip: React.FC<TelemetryStripProps> = ({ asset, wasm }) =
         {cell("X", s ? `${s.x.toFixed(1)}m` : "—")}
         {cell("Y", s ? `${s.y.toFixed(1)}m` : "—")}
         {cell("Depth", s ? `${Math.abs(s.z).toFixed(1)}m` : "—")}
-        {cell("Heading", s ? `${(((s.yaw * 180) / Math.PI + 360) % 360).toFixed(0)}°` : "—")}
+        {cell("Heading", s ? `${yawToCompassDegrees(s.yaw).toFixed(0)}°` : "—")}
         {cell("σ²", s ? `${s.positionVariance.toFixed(3)}` : "—")}
         {cell("Battery", s?.batteryPct != null ? `${s.batteryPct.toFixed(0)}%` : "—", "dim")}
         {cell("Health", s ? `${healthPct(s.healthScore) ?? "—"}%` : "—")}

@@ -5,7 +5,7 @@
  * Transforms AUV telemetry into actionable global situational awareness.
  */
 
-import React, { useState, useCallback, useMemo, useEffect } from 'react';
+import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { Map as MapboxMap, Marker, NavigationControl, Popup } from 'react-map-gl';
 import { Map as MapLibreMap } from 'react-map-gl/maplibre';
 import type { MapRef } from 'react-map-gl/maplibre';
@@ -53,6 +53,55 @@ export function shouldUseMapbox(
   mapboxFailed: boolean
 ): boolean {
   return isUsableMapboxToken(token) && !mapboxFailed;
+}
+
+/** Structural subset of mapboxgl.Map needed for the bathymetry overlay. */
+export interface BathymetryMapLike {
+  getStyle(): { layers?: Array<{ id: string; type?: string }> } | undefined;
+  getLayer(id: string): unknown;
+  addLayer(layer: Record<string, unknown>, beforeId?: string): unknown;
+}
+
+/**
+ * Add submerged-terrain (bathymetry) shading to the Mapbox basemap.
+ *
+ * Mapbox's stock dark style paints the ocean as one flat colour, so an
+ * offshore AUV fleet at local zoom looks like dots on a dead canvas even when
+ * every tile loaded. The composite source already carries the bathymetry
+ * `depth` layer (min_depth in metres — shelf, 200 m, 600 m bands); rendering
+ * it as a fill layer gives the mission area visible underwater relief and
+ * keeps the fleet demonstrably in the water.
+ *
+ * Returns true when the layer is present (idempotent); never throws — a
+ * missing source/layer must not take down a working basemap.
+ */
+export function addBathymetryLayer(map: BathymetryMapLike): boolean {
+  try {
+    if (map.getLayer('bathymetry-depth')) return true;
+    const layers = map.getStyle()?.layers ?? [];
+    const firstSymbol = layers.find(l => l.type === 'symbol')?.id;
+    map.addLayer(
+      {
+        id: 'bathymetry-depth',
+        type: 'fill',
+        source: 'composite',
+        'source-layer': 'depth',
+        paint: {
+          'fill-color': [
+            'interpolate', ['linear'], ['get', 'min_depth'],
+            0, '#35586f',
+            200, '#213b52',
+            600, '#12222f',
+          ],
+          'fill-opacity': 0.9,
+        },
+      },
+      firstSymbol
+    );
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // ============================================
@@ -249,6 +298,10 @@ export const GlobalFleetMap: React.FC<GlobalFleetMapProps> = ({
   // Hybrid engine: Mapbox GL when a valid token is present, MapLibre otherwise.
   // The ref type is the structural flyTo/fitBounds surface shared by both.
   const mapRef = React.useRef<any>(null);
+  // Identifies the asset set + engine we've already framed, so telemetry ticks
+  // (which produce a new `assets` array every ~2s) don't re-run fitBounds and
+  // abort in-flight tile loads forever.
+  const fittedKeyRef = useRef<string>('');
   const [selectedAssetId, setSelectedAssetId] = useState<number | null>(null);
   const [hoveredAsset, setHoveredAsset] = useState<FleetAsset | null>(null);
   const [viewState, setViewState] = useState({
@@ -320,18 +373,43 @@ export const GlobalFleetMap: React.FC<GlobalFleetMapProps> = ({
     onAssetSelect?.(asset);
   }, [onAssetSelect]);
 
-  // Fit bounds to assets when loaded (re-run after an engine fallback swap so
-  // the MapLibre map refits to the same fleet area).
+  // Fit bounds to assets once per asset set + engine (re-run after an engine
+  // fallback swap so the MapLibre map refits to the same fleet area).
+  //
+  // IMPORTANT: only re-fit when the asset ID set or engine changes — NOT on
+  // every telemetry update. `assets` is rebuilt on every ~2s SSE frame; an
+  // unconditional fitBounds there restarts the camera animation continuously
+  // and aborts every vector-tile request, leaving markers floating on a blank
+  // canvas with no basemap.
   useEffect(() => {
-    if (assets.length > 0 && mapRef.current) {
-      const lats = assets.map(a => a.latitude);
-      const lngs = assets.map(a => a.longitude);
-      const bounds: [[number, number], [number, number]] = [
-        [Math.min(...lngs), Math.min(...lats)],
-        [Math.max(...lngs), Math.max(...lats)]
-      ];
-      mapRef.current.fitBounds(bounds, { padding: 100, duration: 1500 });
-    }
+    if (assets.length === 0 || !mapRef.current) return;
+    const key = `${useMapbox ? 'mapbox' : 'maplibre'}:${assets
+      .map(a => a.id)
+      .sort((a, b) => a - b)
+      .join(',')}`;
+    if (fittedKeyRef.current === key) return;
+    fittedKeyRef.current = key;
+
+    const lats = assets.map(a => a.latitude);
+    const lngs = assets.map(a => a.longitude);
+    const bounds: [[number, number], [number, number]] = [
+      [Math.min(...lngs), Math.min(...lats)],
+      [Math.max(...lngs), Math.max(...lats)]
+    ];
+    // Cap zoom BELOW CLUSTER_ZOOM_THRESHOLD, not at some "looks okay" value.
+    // The fleet is only ~hundreds of metres wide, so an uncapped fitBounds
+    // zooms in far enough to separate the vehicles -- which pushes zoom past
+    // the threshold above and silently disables the cluster marker in favour
+    // of individual per-asset pins. That is backwards: at this spatial scale
+    // there is no useful geographic map content at ANY zoom that both (a)
+    // separates vehicles a few hundred metres apart and (b) shows real
+    // basemap/coastline context, so this map's job is only the REGIONAL
+    // picture -- one cluster marker for "where is the mission area" at a
+    // zoom where real geography is visible. Fine relative-position detail
+    // (which vehicle is where, heading, depth) belongs to LocalTacticalPlot,
+    // which plots it correctly in its native unit (metres), not lat/lon.
+    const REGIONAL_MAX_ZOOM = CLUSTER_ZOOM_THRESHOLD - 1;
+    mapRef.current.fitBounds(bounds, { padding: 100, duration: 1500, maxZoom: REGIONAL_MAX_ZOOM });
   }, [assets, useMapbox]);
 
   // Filter alerts for assets
@@ -434,14 +512,32 @@ export const GlobalFleetMap: React.FC<GlobalFleetMapProps> = ({
           mapStyle="mapbox://styles/mapbox/dark-v11"
           style={{ width: '100%', height: '100%' }}
           attributionControl={false}
-          onLoad={() => setMapLoaded(true)}
+          onLoad={(e) => {
+            setMapLoaded(true);
+            // Underwater relief for the offshore mission area (dark style
+            // renders open ocean as a flat colour otherwise).
+            addBathymetryLayer(e.target as unknown as BathymetryMapLike);
+          }}
           onError={(e) => {
             // Any error before the map first loads (style 401, CSP-blocked blob
             // worker, WebGL failure, network) means a blank canvas. Fail over
             // to the token-free MapLibre/CARTO basemap so operators always have
             // geographic context. Post-load errors are transient (tile retries)
             // and must NOT tear down a healthy map.
-            if (!mapLoaded) setMapFailed(true);
+            //
+            // EXCEPTION: an authorization failure (401/403 -- e.g. a
+            // URL-restricted token used from an origin that isn't on its
+            // allow-list, such as localhost during local dev/demo) is NOT
+            // transient. It will fail on every single tile forever, even
+            // after `onLoad` has already fired (the style framework can
+            // finish loading before the first tile request's 401 comes
+            // back). Left unchecked, this strands the map on a live-but-
+            // tile-less Mapbox GL instance with no basemap ever rendering.
+            // Treat auth failures as fatal regardless of load state.
+            const status = (e as { error?: { status?: number; message?: string } })?.error?.status;
+            const message = String((e as { error?: { message?: string } })?.error?.message ?? '');
+            const isAuthFailure = status === 401 || status === 403 || /unauthorized|forbidden|not authorized/i.test(message);
+            if (!mapLoaded || isAuthFailure) setMapFailed(true);
           }}
         >
           {mapChildren}

@@ -17,7 +17,7 @@ import MissionReplay from './components/MissionReplay';
 import type { Vehicle, StateVector } from './types';
 import { useFleetSSE } from './hooks/useFleetSSE';
 import { useWasmEngine } from './hooks/useWasmEngine';
-import { fleetToAssets, generateFleetAlerts, healthPct, MISSION_ORIGIN } from './lib/fleetAdapter';
+import { fleetToAssets, generateFleetAlerts, healthPct, MISSION_ORIGIN, yawToCompassDegrees } from './lib/fleetAdapter';
 import { fetchAnomalies, acknowledgeAnomaly, type BackendAnomaly } from './lib/api';
 import { apiUrl } from './lib/config';
 
@@ -31,6 +31,7 @@ import { FleetStats } from './components/FleetStats';
 import { AcousticLink } from './components/AcousticLink';
 import { CusumLive } from './components/CusumLive';
 import { ExportPanel } from './components/ExportPanel';
+import { LocalTacticalPlot } from './components/LocalTacticalPlot';
 import { TelemetryStrip } from './components/TelemetryStrip';
 import { pageVariants, containerVariants, fadeInUp } from './lib/animations';
 
@@ -95,7 +96,7 @@ const generateMockStates = (): RecordedState[] => {
         batteryPct: 85 - progress * 20,
         depthM: 3000 + Math.sin(progress * 5) * 100,
         pressureBar: 300 + Math.sin(progress * 5) * 10,
-        heading: (progress * 720) % 360,
+        heading: yawToCompassDegrees(progress * Math.PI * 2),
       },
       events: i === 0 ? [{
         id: 'evt-start',
@@ -193,7 +194,7 @@ const App: React.FC = () => {
         {
           currentSpeedMs: 0.5,
           currentDirectionDegrees: 45,
-          vehicleHeadingDegrees: asset.latestState.heading ?? 0,
+          vehicleHeadingDegrees: yawToCompassDegrees(asset.latestState.yaw),
           waterDensityKgM3: 1025,
           temperatureC: 4,
           seaState: 2,
@@ -242,6 +243,14 @@ const App: React.FC = () => {
     [assets, selectedAssetId]
   );
 
+  // TelemetryStrip contract: show the selected asset, or the first online
+  // vehicle when nothing is selected (previously passed null → all "—" until
+  // the operator clicked an asset).
+  const stripAsset = useMemo(
+    () => selectedAsset ?? assets.find((a) => a.status === "online") ?? null,
+    [selectedAsset, assets]
+  );
+
   const fleetSummary = useMemo(() => {
     const total = assets.length;
     const online = assets.filter((a) => a.status === "online").length;
@@ -261,7 +270,7 @@ const App: React.FC = () => {
       depth: Math.abs(state.z),
       health: state.healthScore,
       pnr: selectedAsset.etPnr ?? null,
-      heading: ((state.yaw * 180) / Math.PI + 360) % 360,
+      heading: yawToCompassDegrees(state.yaw),
     };
   }, [selectedAsset]);
   
@@ -490,7 +499,7 @@ const App: React.FC = () => {
                 <div>
                   <h2 className="text-lg font-semibold text-slate-200">Global Fleet Command</h2>
                   <p className="text-sm text-slate-500">
-                    Real-time geospatial tracking · {simulationMode ? "simulated telemetry" : connected ? "live telemetry" : "link degraded"}
+                    Regional mission area · {simulationMode ? "simulated telemetry" : connected ? "live telemetry" : "link degraded"}
                   </p>
                 </div>
                 <motion.span 
@@ -512,8 +521,28 @@ const App: React.FC = () => {
               </div>
             </AnimatedCard>
 
+            {/* Local tactical plot — the fine-grained relative-position view
+                the map CAN'T show at this spatial scale (see
+                LocalTacticalPlot.tsx for why). This is where vehicle-to-
+                vehicle separation, heading, and depth actually live. */}
+            <AnimatedCard className="overflow-hidden glass-card">
+              <div className="p-4 border-b border-bio-cyan/10">
+                <h2 className="text-lg font-semibold text-slate-200">Local Tactical Plot</h2>
+                <p className="text-sm text-slate-500">
+                  Relative vehicle positions · metres, not geographic
+                </p>
+              </div>
+              <div className="h-[320px]">
+                <LocalTacticalPlot
+                  assets={assets}
+                  selectedAssetId={selectedAssetId}
+                  onAssetSelect={handleAssetSelect}
+                />
+              </div>
+            </AnimatedCard>
+
             {/* Live decode strip — flush under the map (mt-6 = 24px gap) */}
-            <TelemetryStrip asset={selectedAsset ?? null} wasm={wasm} />
+            <TelemetryStrip asset={stripAsset} wasm={wasm} />
 
             <AnimatePresence>
               {showReplay && (

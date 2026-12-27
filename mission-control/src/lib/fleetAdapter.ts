@@ -13,12 +13,26 @@
 import type { Vehicle, FleetStatus } from "../types";
 import type { FleetAsset, FleetAlert } from "../components/GlobalFleetMap";
 
-/** Anchors the local (x,y) navigation frame to a geographic area. */
+/** Anchors the local (x,y) navigation frame to a geographic area.
+ *  Offshore in the Straits of Florida, east of Key Largo — deep open water
+ *  (the fleet is submerged, depth ~3,000 m; never place it on land/streets).
+ *  The map compensates for the lack of nearby land at local zoom by rendering
+ *  the bathymetry depth bands, and frames the regional view so the fleet's
+ *  position relative to the Florida Keys is visible. */
 export const MISSION_ORIGIN = {
-  lat: 25.0, // mission area origin (lat)
-  lon: -80.0, // mission area origin (lon)
+  lat: 25.0,  // Straits of Florida, offshore (lat)
+  lon: -80.0, // Straits of Florida, offshore (lon)
 };
 const METERS_PER_DEG_LAT = 111_320;
+
+/** Convert backend yaw (radians, math convention from atan2(vy, vx):
+ *  0 = +x/east, increasing counter-clockwise toward +y/north) to a compass
+ *  bearing in degrees (0 = north, increasing clockwise). One source of truth
+ *  for every "Heading" readout in the UI. */
+export function yawToCompassDegrees(yawRadians: number): number {
+  const yawDeg = (yawRadians * 180) / Math.PI;
+  return (((90 - yawDeg) % 360) + 360) % 360;
+}
 
 export function phaseToMode(
   phase: number | undefined

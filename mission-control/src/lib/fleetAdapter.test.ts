@@ -10,7 +10,23 @@ import {
   healthPct,
   fleetToAssets,
   MISSION_ORIGIN,
+  yawToCompassDegrees,
 } from "./fleetAdapter";
+
+describe("yawToCompassDegrees — math angle → compass bearing", () => {
+  it("converts the four cardinal directions", () => {
+    expect(yawToCompassDegrees(0)).toBeCloseTo(90, 6);          // +x = east
+    expect(yawToCompassDegrees(Math.PI / 2)).toBeCloseTo(0, 6); // +y = north
+    expect(yawToCompassDegrees(Math.PI)).toBeCloseTo(270, 6);   // -x = west
+    expect(yawToCompassDegrees(-Math.PI / 2)).toBeCloseTo(180, 6); // -y = south
+  });
+
+  it("normalises into [0, 360)", () => {
+    expect(yawToCompassDegrees(2 * Math.PI)).toBeCloseTo(90, 6);
+    expect(yawToCompassDegrees(-Math.PI)).toBeCloseTo(270, 6);
+    expect(yawToCompassDegrees((3 * Math.PI) / 2)).toBeCloseTo(180, 6);
+  });
+});
 
 function makeVehicle(overrides: Partial<Vehicle> = {}): Vehicle {
   return {
