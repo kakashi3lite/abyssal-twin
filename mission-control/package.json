@@ -11,6 +11,7 @@
     "deploy": "npm run build && wrangler pages deploy dist",
     "lint": "tsc --noEmit && eslint src --ext .ts,.tsx",
     "test": "vitest",
+    "test:e2e": "playwright test",
     "clean": "rm -rf dist node_modules"
   },
   "dependencies": {
@@ -30,6 +31,7 @@
     "@types/mapbox-gl": "^3.0.0",
     "@types/react": "^18.2.0",
     "@types/react-dom": "^18.2.0",
+    "@playwright/test": "^1.49.0",
     "@vitejs/plugin-react": "^4.2.0",
     "autoprefixer": "^10.4.16",
     "postcss": "^8.4.32",
