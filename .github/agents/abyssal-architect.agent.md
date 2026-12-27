@@ -147,47 +147,12 @@ After every implementation:
 
 ## Tier-Specific Patterns
 
-### Cloudflare Workers (TypeScript) — `cloudflare/src/`
+Tier-specific patterns now live in path-scoped instruction files under `.github/instructions/` and auto-apply by file path via VS Code's instructions-file system, so they take effect even outside this custom agent:
 
-**Rules:**
-- Use `executionCtx.waitUntil()` for non-blocking async work (DO forwards, audit logging)
-- Cache fleet status responses: 5s TTL, 30s stale-while-revalidate (satellite bandwidth is expensive)
-- DO alarm handlers: keep under 30s CPU, use `Date.now()` not `setInterval`
-- WebSocket: prefer Hibernation API with `serializeAttachment` for per-connection state
-- **DO NOT** use `blockConcurrencyWhile` — verify it's still supported; prefer SQL storage for state restoration
-- D1 queries: use parameterized statements, batch inserts for ingest, derived-table joins for latest-state queries
-
-### Rust Edge Gateway — `edge-gateway/src/`
-
-**Rules:**
-- Compile for aarch64 Jetson Orin: `lto = true`, `codegen-units = 1`, `strip = true`
-- TLS: `rustls-tls` only (no `native-tls` — breaks cross-compilation)
-- SQLite: `rusqlite` with `bundled` feature, WAL mode enabled, `Arc<Mutex<Connection>>`
-- Errors: `anyhow::Result<T>` throughout — do NOT introduce custom error enums
-- Logs: `tracing` with JSON output, structured fields (`vessel_id`, `auv_id`, `ratio`, `tier`)
-- Retry: exponential backoff 1s → 300s cap, 5 attempts max
-- Bandwidth: EMA smoothing α=0.3, report transfer bytes + duration for accurate bps
-
-### Python Compression & CUSUM — `src/iort_dt_*/`
-
-**Rules:**
-- Hot paths: `@jit(nopython=True)` via Numba for detection algorithms
-- Wire format: `struct.pack(">BdIhhhhhhhhhhhhBeeeBBH", ...)` — big-endian throughout
-- CRC-16: CCITT-FALSE polynomial (0x1021), initial value 0xFFFF
-- CUSUM calibration: `ARLBounds.compute_threshold_for_arl0()` for threshold, not manual tuning
-- Empirical validation: Monte Carlo 10,000 runs for ARL₀ — publish BOTH theoretical and empirical
-- Precision: document bounds after any compression change (mm for position, millidegrees for orientation)
-- **Never change the 47-byte layout without updating ALL downstream deserializers** (Rust bincode, TypeScript JSON mapping, D1 column types)
-
-### React Dashboard — `cloudflare/pages/src/` + `mission-control/src/`
-
-**Rules:**
-- SSE parsing: handle BOTH `{states: {[id]: state}}` (DO format) and `{vehicles: [...]}` (API format)
-- Reconnection: exponential backoff 1s → 2s → 4s → ... → 30s max
-- Packet loss testing: simulate 30%, 50%, 70% loss — UI must degrade gracefully
-- Animations: respect `prefers-reduced-motion`, use GPU-accelerated properties only (transform, opacity)
-- Mapbox: use `react-map-gl` (NOT iframe), `FlyToInterpolator` for transitions, clustering for 50+ assets
-- PNR: `<100ms` client-side calculation, configurable safety margins, 5-tier alert system
+- `.github/instructions/cloudflare-workers.instructions.md` — `cloudflare/src/**`
+- `.github/instructions/rust-edge-gateway.instructions.md` — `edge-gateway/src/**`, `src/iort_dt_federation/**`, `src/iort_twin_wasm/**`
+- `.github/instructions/python-compression.instructions.md` — `src/iort_dt_compression/**`, `src/iort_dt_anomaly/**`
+- `.github/instructions/react-dashboard.instructions.md` — `mission-control/src/**`
 
 ---
 
@@ -218,6 +183,7 @@ After every implementation:
 | Adding Zenoh topics, changing key hierarchy | `references/zenoh-keyspace.md` |
 | Encountering unexpected behavior, test failure | `references/known-issues.md` |
 | Verifying a change works end-to-end | `references/verification.md` |
+| Preparing a release or deployment | `references/deployment-checklist.md` |
 
 ---
 
@@ -237,9 +203,9 @@ After every implementation:
 | Sync engine (retry logic) | `edge-gateway/src/sync_engine.rs` |
 | Bandwidth monitor (BUG in tier) | `edge-gateway/src/bandwidth_monitor.rs` |
 | Rust federation types | `src/iort_dt_federation/src/lib.rs` |
-| Dashboard SSE hook | `cloudflare/pages/src/hooks/useFleetSSE.ts` |
+| Dashboard SSE hook | `mission-control/src/hooks/useFleetSSE.ts` |
 | Mission Control Mapbox | `mission-control/src/components/GlobalFleetMap.tsx` |
-| SafetyEngine PNR | `mission-control/src/components/SafetyEngine.ts` |
+| SafetyEngine PNR | `mission-control/src/services/SafetyEngine.ts` |
 
 ---
 
