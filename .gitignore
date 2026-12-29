@@ -64,7 +64,8 @@ npm-debug.log*
 .hypothesis/
 mlflow.db
 mlruns/
-docs/figures/
+docs/figures/*
+!docs/figures/*.png
 test-results/
 playwright-report/
 

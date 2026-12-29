@@ -253,13 +253,13 @@ def run_experiment(
             # Compression ratio
             if i == 0 and j == 0:
                 full_bps = PHYSICS_RATE_HZ * 1200 * 8  # bits/sec (full ROS stream)
-                compressed_bps = sync_rate * 42 * 8    # bits/sec (compressed)
+                compressed_bps = sync_rate * 47 * 8    # bits/sec (compressed, matches the verified 47-byte Pose6D/AUVStateVector wire format)
                 compression_ratios.append(full_bps / max(compressed_bps, 1.0))
 
     results["f1_matrix"] = f1_matrix
     results["compression_ratio_at_05hz"] = (
         PHYSICS_RATE_HZ * 1200
-    ) / (0.5 * 42)  # >10:1 target
+    ) / (0.5 * 47)  # >10:1 target (47-byte wire format, not the stale 42-byte figure)
 
     return results
 
@@ -308,7 +308,7 @@ def generate_figure(results: dict, output_path: Path) -> None:
 
     # ── Right: Compression Ratio ───────────────────────────────────────────
     compression_ratios = [
-        (1200 * 50) / (rate * 42) for rate in sync_rates
+        (1200 * 50) / (rate * 47) for rate in sync_rates
     ]
     ax2.bar(range(len(sync_rates)), compression_ratios,
             color="#2196F3", alpha=0.8, edgecolor="navy")

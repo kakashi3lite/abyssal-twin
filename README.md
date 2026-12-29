@@ -47,6 +47,7 @@
 - [Research Foundations](#-research-foundations)
 - [API Reference](#-api-reference)
 - [Development](#-development)
+- [Citing This Work](#-citing-this-work)
 - [License](#-license)
 
 ---
@@ -235,7 +236,7 @@ When acoustic modems fall silent, our gossip protocol ensures **no vessel drifts
 | Fleet Coherence | >95% | **99.7% @30% loss / 96% @50%** ✅ (measured; ~85% @70% loss — channel physics) |
 
 #### 🔮 Foresight in the Deep
-CUSUM anomaly detection grants operators **<90s detection latency** with **ARL₀ > 12,400**.
+CUSUM anomaly detection grants operators **16.92s detection latency** with **ARL₀ = 16,388** (empirical 7-dim, 10K-run Monte Carlo — well above the >10,000 design target).
 
 ---
 
@@ -248,10 +249,20 @@ CUSUM anomaly detection grants operators **<90s detection latency** with **ARL�
 | **RQ1** | Wire compression ratio | >10× | **25.5×** | ✅ |
 | **RQ2** | Partition recovery time | <60s | **8–20s (measured)** | ✅ |
 | **RQ2** | State coherence | >95% | **99.7% @30% loss (measured)** | ✅ |
-| **RQ3** | False alarm rate | >10,000 | **12,400** | ✅ |
-| **RQ3** | Detection latency | <120s | **<90s** | ✅ |
+| **RQ3** | False alarm rate (ARL₀) | >10,000 | **16,388** (95% CI [16,061, 16,714], 10K-run Monte Carlo) | ✅ |
+| **RQ3** | Detection latency | <120s | **16.92s** (Lorden bound, 1.5σ fault @ 0.5 Hz) | ✅ |
 
 </div>
+
+<div align="center">
+
+<img src="docs/figures/rq1_compression.png" width="46%"> <img src="docs/figures/rq2_coherence_vs_loss.png" width="46%">
+
+📈 **[Full results, charts, and comparison to published research →](docs/RESEARCH_RESULTS.md)**
+
+</div>
+
+<br>
 
 > **Empirical validation contract** — every headline number is *measured*, not
 > asserted. RQ2 (partition recovery + coherence) is validated by driving the
@@ -375,6 +386,27 @@ When `SimulationEngine` is active, sensors produce:
 | Pressure | ~300–305 bar | 1 bar ≈ 10m seawater |
 | Battery | 100% → 0% | ~8 hour mission life |
 | Heading | 0–360° | Lawnmower survey patterns |
+
+---
+
+## 📖 Citing This Work
+
+Abyssal Twin is archived on Zenodo with a permanent DOI. If you use this
+software, please cite it — see [`CITATION.cff`](./CITATION.cff) for the
+machine-readable record, or use:
+
+```bibtex
+@software{Tanavade_Abyssal_Twin,
+  author  = {Tanavade, Swanand},
+  title   = {{Abyssal Twin: Federated Digital Twin Infrastructure for AUV Fleets}},
+  year    = {2026},
+  version = {0.1.2},
+  doi     = {10.5281/zenodo.25700683},
+  url     = {https://github.com/kakashi3lite/abyssal-twin}
+}
+```
+
+Full research results, charts, and comparisons to published literature: [`docs/RESEARCH_RESULTS.md`](docs/RESEARCH_RESULTS.md).
 
 ---
 
